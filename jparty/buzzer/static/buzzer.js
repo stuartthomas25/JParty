@@ -6,14 +6,60 @@ function sleep(ms) {
 
 var last_buzz = new Date().getTime();
 
+var COOLDOWN_MS = 250;
+
+// Cooldown pie (see #buzzer::after in style.css): while the buzzer is locked,
+// a white disc in its center empties clockwise; the CSS reads --cd
+// (1 = just pressed, 0 = ready).
+// Where the browser can animate a registered custom property, a CSS animation
+// drives --cd, so the browser renders every frame with no JavaScript per
+// frame. Older browsers fall back to requestAnimationFrame.
+// Either way the animation is only decoration: a timer re-enables the buzzer,
+// because browsers pause animations in background tabs and a stalled pie must
+// never leave a buzzer locked.
+var CSS_PIE = false;
+try {
+    CSS.registerProperty({name: "--cd", syntax: "<number>", inherits: true, initialValue: "0"});
+    CSS_PIE = true;
+} catch (e) {}
+
+function pie_frame(button, start) {
+    var left = 1 - (performance.now() - start) / COOLDOWN_MS;
+    if (left <= 0 || !button.disabled) {
+        button.style.setProperty("--cd", 0);
+        return;
+    }
+    button.style.setProperty("--cd", left);
+    requestAnimationFrame(function () { pie_frame(button, start); });
+}
+
+function start_pie(button) {
+    if (CSS_PIE) {
+        button.style.setProperty("--cooldown-ms", COOLDOWN_MS + "ms");
+        button.classList.remove("cooling");
+        void button.offsetWidth;  // restart the animation
+        button.classList.add("cooling");
+    } else {
+        pie_frame(button, performance.now());
+    }
+}
+
+function end_pie(button) {
+    button.classList.remove("cooling");
+    button.style.setProperty("--cd", 0);
+}
+
 async function buzz() {
     if (!$("#buzzer").prop("disabled")) {
+        var button = document.getElementById("buzzer");
         send("BUZZ");
-        $("#buzzer").prop("disabled", true);
+        $(button).prop("disabled", true);
+        start_pie(button);
 
         setTimeout(function () {
-            $("#buzzer").prop("disabled", false);
-        }, 250);
+            $(button).prop("disabled", false);
+            end_pie(button);
+        }, COOLDOWN_MS);
     };
 }
 

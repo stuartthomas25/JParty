@@ -63,8 +63,42 @@ button:active {
 #buzzer:active {
     background-color: #a6a6a6;
 }
+#buzzer {
+    position: relative;
+    --cd: 0;
+}
+
+/* While locked after a buzz, the button goes a flat, dimmed gray so it reads
+   as not pressable. */
 #buzzer:disabled {
-    background-color: #a6a6a6;
+    background-color: #8c8c8c;
+    color: #cfcfcf;
+    border-color: #8c8c8c;
+}
+
+/* Cooldown pie: a white disc in the middle, half the button's height across,
+   that empties clockwise from 12 o'clock as --cd falls from 1 to 0. */
+#buzzer::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    height: 50%;
+    aspect-ratio: 1;
+    transform: translate(-50%, -50%);
+    border-radius: 50%;
+    pointer-events: none;
+    background: conic-gradient(transparent calc((1 - var(--cd)) * 1turn), white 0);
+    opacity: calc(var(--cd) * 1000);  /* gone once ready */
+}
+
+#buzzer.cooling {
+    animation: buzzer-cooldown var(--cooldown-ms, 250ms) linear forwards;
+}
+
+@keyframes buzzer-cooldown {
+    from { --cd: 1; }
+    to { --cd: 0; }
 }
 
 .footer {
